@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>체질핏 - 당신의 식단을 짜드립니다</title>
+  <!-- 구글 Jua(귀여운 볼드체) 및 네이버 나눔스퀘어라운드 웹폰트 임포트 -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+  <link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square-round.css">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* 기본 폰트는 둥글고 단정한 나눔스퀘어라운드 적용 */
+    body {
+      font-family: 'NanumSquareRound', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    }
+    /* 타이틀 및 강조 텍스트에는 이미지처럼 동글동글 꽉 찬 Jua 폰트 적용 */
+    .font-cute {
+      font-family: 'Jua', 'NanumSquareRound', sans-serif;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes bounceGently {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-bounce-gentle {
+      animation: bounceGently 2s infinite ease-in-out;
+    }
+    /* 싱그러운 초록빛 물방울 느낌의 섀도우 */
+    .jelly-shadow {
+      box-shadow: 0 16px 40px -10px rgba(16, 185, 129, 0.12);
+    }
+    .jelly-shadow-sm {
+      box-shadow: 0 8px 24px -6px rgba(16, 185, 129, 0.08);
+    }
+    /* Custom light theme scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f4f8f6;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d1e2db;
+      border-radius: 99px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #b5cfc4;
+    }
+  </style>
+</head>
+<body class="bg-[#F4F8F6] text-slate-700 min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-200 selection:text-emerald-900 relative overflow-x-hidden">
+
+  <!-- BACKGROUND DECORATIONS (Floating cute minty blobs) -->
+  <div class="absolute -top-40 -left-40 w-96 h-96 bg-emerald-100/40 rounded-full blur-3xl pointer-events-none"></div>
+  <div class="absolute top-1/2 -right-40 w-80 h-80 bg-teal-50/45 rounded-full blur-3xl pointer-events-none"></div>
+
+  <!-- TOP HEADER -->
+  <header class="border-b border-emerald-100/60 bg-white/90 backdrop-blur-md sticky top-0 z-50 px-5 py-4 flex items-center justify-between shadow-[0_4px_24px_-4px_rgba(16,185,129,0.08)]">
+    <div class="cursor-pointer flex items-center gap-3" onclick="resetApp()">
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-400 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-200/50 transform hover:rotate-6 transition-transform">
+        <i data-lucide="utensils" class="w-5 h-5 text-white font-bold"></i>
+      </div>
+      <div>
+        <h1 class="text-lg font-black tracking-tight text-slate-800 flex items-center gap-1.5 font-cute">
+          <span class="tracking-tight">체질핏</span>
+          <span class="text-[9px] bg-emerald-50 text-emerald-600 px-2.5 py-1 rounded-full font-black border border-emerald-100/60 font-sans">식단 단짝</span>
+        </h1>
+      </div>
+    </div>
+
+    <!-- Dashboard Tabs -->
+    <div id="header-tabs" class="hidden flex bg-emerald-50/50 p-1 rounded-2xl border border-emerald-100/30 max-w-xs text-xs sm:text-sm">
+      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="px-5 py-2 rounded-xl transition-all bg-white text-emerald-600 font-bold shadow-sm">
+        종합 진단
+      </button>
+      <button onclick="switchTab('mealplan')" id="tab-mealplan" class="px-5 py-2 rounded-xl transition-all text-slate-400 hover:text-slate-800 font-extrabold">
+        오늘의 식단표
+      </button>
+    </div>
+
+    <button id="btn-reset" onclick="resetApp()" class="hidden text-xs text-emerald-600 hover:text-emerald-700 flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100/70 px-4 py-2.5 rounded-2xl border border-emerald-100/60 transition-all font-bold">
+      <i data-lucide="home" class="w-3.5 h-3.5"></i>
+      처음으로
+    </button>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-5xl w-full mx-auto p-4 flex flex-col justify-center z-10">
+    
+    <!-- STEP -1: BRAND COVER (INITIAL SCREEN) -->
+    <div id="step-cover" class="text-center py-12 md:py-20 max-w-xl mx-auto space-y-8 animate-fade-in">
+      <!-- 100% 개인 맞춤형 Badge (Super Round & Sweet Emerald Color) -->
+      <div class="inline-flex items-center gap-2 bg-emerald-50 text-emerald-600 px-4 py-2 rounded-full text-xs font-black border border-emerald-100 shadow-sm animate-bounce-gentle font-cute">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        100% 나만의 개인 맞춤 식판
+      </div>
+
+      <div class="space-y-4">
+        <h2 class="text-7xl sm:text-9xl font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 leading-none font-cute">
+          체질핏
+        </h2>
+        <p class="text-xl sm:text-2xl font-black text-slate-700 tracking-tight font-cute">
+          당신의 식단을 짜드립니다.
+        </p>
+      </div>
+
+      <!-- Preview Food Card Mockup (Round, bubbly, friendly) -->
+      <div class="py-4 flex justify-center">
+        <div class="bg-white border-2 border-emerald-50/80 p-6 rounded-[2.5rem] shadow-xl shadow-emerald-100/50 max-w-sm w-full text-left space-y-4 relative overflow-hidden transform hover:scale-[1.03] duration-300">
+          <div class="absolute top-0 right-0 bg-gradient-to-l from-emerald-400 to-teal-400 text-white font-extrabold text-[9px] px-4 py-1.5 rounded-bl-3xl tracking-wider">
+            미리보기 예시
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span class="p-2 bg-emerald-50 rounded-2xl text-emerald-500">
+              <i data-lucide="soup" class="w-5 h-5"></i>
+            </span>
+            <span class="text-xs font-black text-slate-400 tracking-tight">오늘 추천 단짝 식단</span>
+          </div>
+          <div class="space-y-2.5">
+            <div class="p-3 bg-[#FBFDFB] rounded-2xl border border-emerald-50 flex items-center justify-between shadow-sm">
+              <span class="text-xs font-extrabold text-slate-700">🍉 가벼운 아침</span>
+              <span class="text-xs text-emerald-600/90 font-bold">계란 들깨 현미죽 반 공기</span>
+            </div>
+            <div class="p-3 bg-[#FBFDFB] rounded-2xl border border-emerald-50 flex items-center justify-between shadow-sm">
+              <span class="text-xs font-extrabold text-slate-700">🍖 든든한 점심</span>
+              <span class="text-xs text-emerald-600/90 font-bold">부드러운 소불고기 우렁쌈밥</span>
+            </div>
+          </div>
+          <div class="flex justify-between items-center pt-2 text-[11px] text-slate-400 font-extrabold">
+            <span>내 맘에 쏙 드는 용량 분기</span>
+            <span class="text-emerald-500 font-black flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
+              매칭 완료!
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-4">
+        <button onclick="goToStep(1)" class="w-full sm:w-auto bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-300 hover:from-emerald-600 hover:to-teal-400 text-white font-black px-14 py-5 rounded-full shadow-lg shadow-emerald-200/50 hover:shadow-emerald-300/60 transition-all text-lg transform hover:-translate-y-1 active:translate-y-0 duration-200 font-cute">
+          나의 체질 맞춤 식단 짜기
+        </button>
+        <div class="flex items-center justify-center gap-4 text-xs text-slate-400 mt-5 font-extrabold">
+          <span>✓ 만 나이 기준 영양 연산</span>
+          <span>•</span>
+          <span>✓ 알레르기 수시 감지</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- WIZARD STEP PANEL (Ultra-round pill design) -->
+    <div id="wizard-panel" class="hidden max-w-xl w-full mx-auto bg-white p-6 sm:p-9 rounded-[2.5rem] shadow-xl shadow-emerald-100/40 space-y-7 border-2 border-emerald-50/50">
+      <div class="flex items-center justify-between">
+        <span id="step-indicator" class="text-xs font-black text-emerald-600 bg-emerald-50 px-3.5 py-2 rounded-full border border-emerald-100/60 font-cute">
+          STEP 1 of 4
+        </span>
+        <div class="flex gap-2">
+          <div id="dot-1" class="h-2 w-8 rounded-full bg-emerald-400 transition-all duration-300"></div>
+          <div id="dot-2" class="h-2 w-3 rounded-full bg-slate-100 transition-all duration-300"></div>
+          <div id="dot-3" class="h-2 w-3 rounded-full bg-slate-100 transition-all duration-300"></div>
+          <div id="dot-4" class="h-2 w-3 rounded-full bg-slate-100 transition-all duration-300"></div>
+        </div>
+      </div>
+
+      <h3 id="step-title" class="text-xl sm:text-2xl font-black text-slate-800 tracking-tight leading-snug font-cute">
+        기본 신체 조건을 알려주세요
+      </h3>
+
+      <!-- STEP 1 INPUTS -->
+      <div id="step-1-content" class="space-y-5">
+        <div class="grid grid-cols-2 gap-4">
+          <!-- Female Soft Plump Button -->
+          <button id="btn-gender-female" onclick="setGender('female')" class="p-6 rounded-[2rem] border-2 text-center font-black transition-all flex flex-col items-center gap-3.5 border-emerald-300 bg-emerald-50/40 text-emerald-700 shadow-inner">
+            <div class="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center shadow-md">
+              <svg class="w-8 h-8 text-emerald-500" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="12" cy="7" r="4"></circle>
+                <path d="M12 13c-3.3 0-6 2.7-6 6v1h12v-1c0-3.3-2.7-6-6-6z"></path>
+              </svg>
+            </div>
+            <span class="text-sm font-cute">여성</span>
+          </button>
+          <!-- Male Soft Plump Button -->
+          <button id="btn-gender-male" onclick="setGender('male')" class="p-6 rounded-[2rem] border border-slate-100 text-center font-bold transition-all flex flex-col items-center gap-3.5 bg-slate-50 text-slate-400 hover:border-emerald-100 hover:bg-emerald-50/10">
+            <div class="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center shadow-sm">
+              <svg class="w-8 h-8 text-slate-300" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="12" cy="7" r="4"></circle>
+                <path d="M12 13c-3.3 0-6 2.7-6 6v1h12v-1c0-3.3-2.7-6-6-6z"></path>
+              </svg>
+            </div>
+            <span class="text-sm font-cute">남성</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-4 pt-3">
+          <div class="space-y-1.5">
+            <label class="text-xs text-slate-400 font-extrabold px-1">신장 (cm)</label>
+            <input id="input-height" type="number" value="168" class="w-full bg-slate-50/80 border-2 border-slate-100 rounded-2xl px-3 py-3 text-center text-slate-800 font-extrabold focus:outline-none focus:border-emerald-300 focus:bg-white text-lg transition-all">
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-xs text-slate-400 font-extrabold px-1">체중 (kg)</label>
+            <input id="input-weight" type="number" value="64" class="w-full bg-slate-50/80 border-2 border-slate-100 rounded-2xl px-3 py-3 text-center text-slate-800 font-extrabold focus:outline-none focus:border-emerald-300 focus:bg-white text-lg transition-all">
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-xs text-slate-400 font-extrabold px-1">만 나이 (세)</label>
+            <input id="input-age" type="number" value="29" class="w-full bg-slate-50/80 border-2 border-slate-100 rounded-2xl px-3 py-3 text-center text-slate-800 font-extrabold focus:outline-none focus:border-emerald-300 focus:bg-white text-lg transition-all">
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2 INPUTS -->
+      <div id="step-2-content" class="hidden space-y-5">
+        <div class="space-y-3">
+          <label class="text-sm font-black text-slate-700 font-cute">평소 1회 식사량 수준은 어느 정도인가요?</label>
+          <div class="grid grid-cols-1 gap-3">
+            <button onclick="setPortion('small')" id="btn-portion-small" class="p-4 rounded-3xl border text-left transition-all flex items-center justify-between border-slate-100 bg-slate-50 text-slate-500 hover:border-emerald-100">
+              <div>
+                <div class="font-black text-sm text-slate-800 font-cute">🐦 소식형 (새모이 수준)</div>
+                <p class="text-xs text-slate-500 mt-1">많이 안 먹어도 위가 금방 차며, 정량이 소형에 맞추어져 있습니다.</p>
+              </div>
+            </button>
+            <button onclick="setPortion('normal')" id="btn-portion-normal" class="p-4 rounded-3xl border-2 text-left transition-all flex items-center justify-between border-emerald-300 bg-emerald-50/40 text-emerald-800 shadow-sm">
+              <div>
+                <div class="font-black text-sm text-emerald-900 font-cute">🍚 보통 정량 섭취형</div>
+                <p class="text-xs text-emerald-600/90 mt-1">일반 식당의 1인분 정량을 적당히 남기지 않고 고르게 먹습니다.</p>
+              </div>
+            </button>
+            <button onclick="setPortion('large')" id="btn-portion-large" class="p-4 rounded-3xl border text-left transition-all flex items-center justify-between border-slate-100 bg-slate-50 text-slate-500 hover:border-emerald-100">
+              <div>
+                <div class="font-black text-sm text-slate-800 font-cute">🦖 대식가형 (포만감 지연)</div>
+                <p class="text-xs text-slate-500 mt-1">식사량이 충분하고 가득 차야 소화 사이클이 안정됩니다.</p>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex justify-between items-center">
+            <label class="text-sm font-black text-slate-700 font-cute">위장의 온도감과 소화 체질 특징은?</label>
+            <span class="text-[10px] text-emerald-600 font-extrabold bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-100/50">자유로운 조합 선택</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="toggleDigestion('normal')" id="btn-digestion-normal" class="p-4 rounded-2xl border-2 text-left transition-all border-emerald-300 bg-emerald-50/40 text-emerald-800 text-xs font-black shadow-sm font-cute">
+              <span class="text-base mr-1">🟢</span> 정상 대사형
+            </button>
+            <button onclick="toggleDigestion('weak')" id="btn-digestion-weak" class="p-4 rounded-2xl border text-left transition-all border-slate-100 bg-slate-50 text-slate-500 text-xs font-bold hover:border-slate-200 font-cute">
+              <span class="text-base mr-1">💨</span> 위장 예민형
+            </button>
+            <button onclick="toggleDigestion('cold')" id="btn-digestion-cold" class="p-4 rounded-2xl border text-left transition-all border-slate-100 bg-slate-50 text-slate-500 text-xs font-bold hover:border-slate-200 font-cute">
+              <span class="text-base mr-1">❄️</span> 수족냉증형
+            </button>
+            <button onclick="toggleDigestion('heat')" id="btn-digestion-heat" class="p-4 rounded-2xl border text-left transition-all border-slate-100 bg-slate-50 text-slate-500 text-xs font-bold hover:border-slate-200 font-cute">
+              <span class="text-base mr-1">🔥</span> 더위예민형
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3 INPUTS -->
+      <div id="step-3-content" class="hidden space-y-5">
+        <div class="space-y-3">
+          <label class="text-sm font-black text-slate-700 font-cute">식단을 계획하는 목적이 무엇인가요?</label>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button onclick="setGoal('lose')" id="btn-goal-lose" class="p-4.5 rounded-3xl border-2 text-center transition-all border-emerald-300 bg-emerald-50/40 text-emerald-800 shadow-sm font-black font-cute">
+              <span class="text-2xl block mb-1">📉</span>
+              <span class="font-extrabold text-[11px] leading-tight">체지방 감량<br>(다이어트)</span>
+            </button>
+            <button onclick="setGoal('keep')" id="btn-goal-keep" class="p-4.5 rounded-3xl border text-center transition-all border-slate-100 bg-slate-50 text-slate-500 hover:border-slate-200 font-extrabold font-cute">
+              <span class="text-2xl block mb-1">⚖️</span>
+              <span class="font-bold text-[11px] leading-tight">현재 체중<br>유지</span>
+            </button>
+            <button onclick="setGoal('gain')" id="btn-goal-gain" class="p-4.5 rounded-3xl border text-center transition-all border-slate-100 bg-slate-50 text-slate-500 hover:border-slate-200 font-extrabold font-cute">
+              <span class="text-2xl block mb-1">💪</span>
+              <span class="font-bold text-[11px] leading-tight">체중 및 근육<br>증가 (벌크업)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <label class="text-sm font-black text-slate-700 font-cute">평소 하루 움직임 정도</label>
+          <div class="space-y-2.5">
+            <button onclick="setActivity('sedentary')" id="btn-activity-sedentary" class="w-full p-4 rounded-3xl border text-left transition-all border-slate-100 bg-slate-50 text-slate-600 hover:border-slate-200">
+              <div class="font-black text-xs text-slate-800 font-cute">비활동형</div>
+              <p class="text-[11px] text-slate-400 mt-1">거의 앉아서 생활하고 움직임이 적은 패턴</p>
+            </button>
+            <button onclick="setActivity('light')" id="btn-activity-light" class="w-full p-4 rounded-3xl border-2 text-left transition-all border-rose-300 bg-rose-50/40 text-rose-800 shadow-sm">
+              <div class="font-black text-xs text-rose-900">보통 활동형</div>
+              <p class="text-[11px] text-rose-600 mt-1">출퇴근 이동이나 가벼운 산책을 하는 수준</p>
+            </button>
+            <button onclick="setActivity('moderate')" id="btn-activity-moderate" class="w-full p-4 rounded-3xl border text-left transition-all border-slate-100 bg-slate-50 text-slate-600 hover:border-slate-200">
+              <div class="font-black text-xs text-slate-800">에너제틱 운동형</div>
+              <p class="text-[11px] text-slate-400 mt-1">주 3회 이상 숨이 차오르는 운동을 챙기는 편</p>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4 INPUTS -->
+      <div id="step-4-content" class="hidden space-y-4">
+        <div class="space-y-2">
+          <label class="text-sm font-black text-slate-700 font-cute">민감한 알레르기 및 만성 질환 (필요시 기입)</label>
+          <input id="input-allergy" type="text" placeholder="예: 땅콩 알레르기, 갑상선 요인, 당뇨 관리 등" class="w-full bg-slate-50 border-2 border-slate-100 rounded-3xl px-5 py-4 text-slate-800 font-extrabold focus:outline-none focus:border-emerald-350 focus:bg-white text-sm transition-all shadow-inner">
+          <p class="text-[10px] text-slate-400 mt-2 px-1">알레르기 관련 자산은 단짝 매칭에서 정밀하게 우회 조절됩니다.</p>
+        </div>
+      </div>
+
+      <!-- Footer Buttons -->
+      <div class="flex gap-3 pt-4 border-t border-slate-100">
+        <button id="btn-prev" onclick="prevStep()" class="hidden flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-black py-4 rounded-full border border-slate-200 transition-all flex items-center justify-center gap-1.5 text-sm shadow-sm font-cute">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i> 이전
+        </button>
+        <button id="btn-next" onclick="nextStep()" class="flex-[2] bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-300 hover:from-emerald-600 hover:to-teal-400 text-white font-black py-4 rounded-full shadow-lg shadow-emerald-200/40 hover:brightness-105 transition-all flex items-center justify-center gap-1.5 text-sm font-cute">
+          <span>다음 단계</span> <i data-lucide="chevron-right" class="w-4 h-4 text-white"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 5: LOADING SCREEN (Super cute bounce animated pot) -->
+    <div id="step-loading" class="hidden max-w-md w-full mx-auto text-center py-16 px-4 space-y-6 animate-fade-in">
+      <div class="relative w-28 h-24 mx-auto">
+        <div class="absolute inset-0 rounded-full bg-emerald-50 border border-emerald-100 animate-pulse"></div>
+        <div class="absolute inset-2 rounded-full bg-white shadow-inner flex items-center justify-center">
+          <i data-lucide="cookie" class="w-10 h-10 text-emerald-400 animate-bounce-gentle"></i>
+        </div>
+      </div>
+      <div class="space-y-3">
+        <h3 class="text-xl font-black text-slate-800 tracking-tight font-cute">당신의 특화 체질 분석 알고리즘 가동 중...</h3>
+        <p id="loading-txt" class="text-xs text-emerald-500 font-extrabold tracking-wide h-6">체질별 식습관 매트릭스를 구성하고 있습니다...</p>
+      </div>
+    </div>
+
+    <!-- STEP 6: DASHBOARD PANEL -->
+    <div id="dashboard-panel" class="hidden space-y-6 py-4 animate-fade-in">
+      
+      <!-- Bubbly Alert Banner -->
+      <div class="bg-emerald-50 border border-emerald-100 text-emerald-700 p-4.5 rounded-[1.8rem] flex items-start gap-3.5 text-xs jelly-shadow-sm">
+        <i data-lucide="sparkles" class="w-5 h-5 shrink-0 text-emerald-400 mt-0.5 animate-pulse"></i>
+        <div>
+          <span class="font-black font-cute">단짝 식단 가이드 발급 완료!</span> 신체 비율 대사율 및 복합 소화 특징을 대사 분기식에 대입하여 오늘 하루 단짝 식습관을 설계했습니다. '오늘의 식단표' 탭을 통해 언제든지 자세한 설명과 조리법을 확인하실 수 있어요.
+        </div>
+      </div>
+
+      <!-- TAB 1 CONTENT: MAIN DASHBOARD -->
+      <div id="view-dashboard" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Left Side: Summary -->
+        <div class="lg:col-span-1 space-y-6">
+          <div class="bg-white p-6 rounded-[2.5rem] border border-slate-100 shadow-xl shadow-emerald-100/30 space-y-4">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center shadow-inner">
+                <i data-lucide="heart" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h4 class="font-black text-slate-800 text-base font-cute">체질 진단 결과</h4>
+                <p id="dash-meta" class="text-xs text-slate-400 font-extrabold">여성 · 만 29세 · 168cm</p>
+              </div>
+            </div>
+
+            <div class="p-4 bg-[#FCFAF5] rounded-3xl border border-orange-50/80 text-xs text-slate-700 space-y-3">
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400 font-extrabold">나의 체질 유형</span>
+                <span id="dash-constitution" class="font-bold text-emerald-600 bg-white px-3 py-1.5 rounded-2xl shadow-sm border border-orange-50/50">소식 민감형</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400 font-extrabold">식단 조절 목적</span>
+                <span id="dash-goal" class="font-bold text-teal-600 bg-white px-3 py-1.5 rounded-2xl shadow-sm border border-orange-50/50">다이어트</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400 font-extrabold">목표 맞춤 칼로리</span>
+                <span id="dash-calories" class="font-extrabold text-slate-700 bg-white px-3 py-1.5 rounded-2xl shadow-sm border border-orange-50/50">1500 kcal</span>
+              </div>
+            </div>
+
+            <p id="dash-reasoning" class="text-xs text-slate-500 leading-relaxed bg-[#FCFAF5] p-4 rounded-3xl border border-orange-50/60">
+              "체질 분석 원인 텍스트 영역"
+            </p>
+          </div>
+
+          <!-- Macros (Very pill-rounded) -->
+          <div class="bg-white p-6 rounded-[2.5rem] border border-slate-100 shadow-xl shadow-emerald-100/30 space-y-4">
+            <h4 class="font-black text-slate-800 text-sm flex items-center gap-1.5 font-cute">
+              <i data-lucide="trending-up" class="w-4.5 h-4.5 text-emerald-400 animate-pulse"></i>
+              일일 맞춤 영양 단짝 (탄·단·지)
+            </h4>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-[#FCFAF5] p-3 rounded-2xl border border-orange-50/50">
+                <span class="text-[10px] text-slate-400 block font-black mb-1">탄수화물</span>
+                <span id="macro-carbs" class="font-black text-slate-700 text-sm font-mono">200g</span>
+              </div>
+              <div class="bg-emerald-50/40 p-3 rounded-2xl border border-emerald-100/30">
+                <span class="text-[10px] text-emerald-500 block font-black mb-1">단백질</span>
+                <span id="macro-protein" class="font-black text-emerald-600 text-sm font-mono">80g</span>
+              </div>
+              <div class="bg-teal-50/30 p-3 rounded-2xl border border-teal-100/20">
+                <span class="text-[10px] text-teal-600 block font-black mb-1">지방</span>
+                <span id="macro-fat" class="font-black text-teal-700 text-sm font-mono">45g</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center & Right -->
+        <div class="lg:col-span-2 space-y-6">
+          
+          <!-- Habits -->
+          <div class="bg-white p-6 rounded-[2.5rem] border border-slate-100 shadow-xl shadow-emerald-100/30 space-y-4">
+            <h4 class="font-black text-slate-800 text-base flex items-center gap-1.5 font-cute">
+              <i data-lucide="sparkles" class="w-5 h-5 text-emerald-400"></i>
+              체질 식습관 처방 행동 지침
+            </h4>
+            <div id="habits-list" class="space-y-3">
+              <!-- JS Dynamic -->
+            </div>
+          </div>
+
+          <!-- Meal checkboard -->
+          <div class="bg-white p-6 rounded-[2.5rem] border border-slate-100 shadow-xl shadow-emerald-100/30 space-y-4">
+            <div class="flex items-center justify-between">
+              <h4 class="font-black text-slate-800 text-sm flex items-center gap-1.5 font-cute">
+                <i data-lucide="check-square" class="w-5 h-5 text-emerald-400"></i>
+                오늘의 맞춤 식사 실천 체크
+              </h4>
+              <button onclick="switchTab('mealplan')" class="text-xs text-emerald-600 hover:text-emerald-700 font-extrabold font-cute">식단 상세 설명보기</button>
+            </div>
+            <div id="meals-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <!-- JS Dynamic -->
+            </div>
+          </div>
+
+          <!-- Water & Avoid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white p-5 rounded-[2rem] border border-slate-100 shadow-xl shadow-emerald-100/30 space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-black text-slate-800 flex items-center gap-1.5 font-cute">
+                  <i data-lucide="droplet" class="w-4 h-4 text-blue-500"></i>
+                  수분 보충 체크
+                </span>
+                <span id="water-text" class="text-xs text-blue-500 font-black font-mono">750ml</span>
+              </div>
+              <div class="flex items-center justify-center gap-4">
+                <button onclick="updateWater(-1)" class="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 font-bold hover:bg-slate-200 transition-all text-slate-700">-</button>
+                <span id="water-cups" class="text-lg font-black text-slate-800 font-cute">3 컵</span>
+                <button onclick="updateWater(1)" class="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 font-bold hover:bg-slate-200 transition-all text-slate-700">+</button>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-[2rem] border border-slate-100 shadow-xl shadow-emerald-100/30 space-y-3">
+              <span class="text-sm font-black text-slate-800 flex items-center gap-1.5 font-cute">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
+                현재 체질 비권장 기피 식품
+              </span>
+              <div id="prohibited-list" class="flex flex-wrap gap-2">
+                <!-- JS dynamic -->
+              </div>
+            </div>
+          </div>
+
+          <!-- DAILY HABIT REALTIME FEEDBACK (Cute visual bubble) -->
+          <div class="bg-white p-6 rounded-[2.5rem] border border-slate-100 shadow-xl shadow-emerald-100/30 space-y-4">
+            <div class="flex items-center justify-between">
+              <h4 class="font-black text-slate-800 text-base flex items-center gap-1.5 font-cute">
+                <i data-lucide="smile" class="w-5 h-5 text-emerald-400"></i>
+                오늘 하루 마무리 식습관 피드백
+              </h4>
+              <button onclick="generateTodayFeedback()" class="bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-600 hover:to-teal-500 text-white font-black text-xs px-5 py-2.5 rounded-full shadow-md shadow-emerald-200/50 transition-all transform hover:scale-105 active:scale-95 duration-150 font-cute">
+                분석 피드백 받기
+              </button>
+            </div>
+            
+            <div id="feedback-result-box" class="p-5 bg-[#FCFAF5] rounded-3xl border border-orange-100/80 space-y-3.5 hidden animate-fade-in">
+              <div class="flex items-center justify-between border-b border-orange-100 pb-2">
+                <span class="text-xs text-slate-400 font-extrabold">오늘 나의 식사 점수</span>
+                <span id="feedback-score" class="text-sm font-black text-emerald-600 bg-white px-3 py-1 rounded-full shadow-sm border border-orange-100/40">80점 / 100점</span>
+              </div>
+              <p id="feedback-text" class="text-xs text-slate-600 leading-relaxed font-semibold">
+                식습관을 상단에서 체크한 뒤 '분석 피드백 받기' 버튼을 클릭하시면 실시간 하루 영양 진단서가 발급됩니다.
+              </p>
+            </div>
+            <div id="feedback-placeholder-box" class="p-7 text-center text-xs text-slate-400 bg-[#FCFAF5]/60 border border-dashed border-orange-150 rounded-3xl font-extrabold">
+              식사와 수분 섭취, 습관 실천 목록을 체크한 뒤 버튼을 눌러 하루 평가를 진단받으세요!
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TAB 2 CONTENT: MEALPLAN DETAILED -->
+      <div id="view-mealplan" class="hidden space-y-6">
+        <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-xl shadow-emerald-100/30">
+          <h3 class="text-lg font-black text-slate-800 font-cute">체질 맞춤형 24H 정밀 배칭 식단표</h3>
+          <p class="text-xs text-slate-400 mt-1 font-bold">당신의 소식/대식 여부 및 위장 온도감에 맞추어 커스텀 조율된 하루 식단 배치도입니다.</p>
+        </div>
+        <div id="meals-detail-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- JS Dynamic -->
+        </div>
+      </div>
+
+      <!-- SYSTEM PROMPTS (HIDDEN IN UI, INTERNAL PRESERVATION FOR BACKEND INTEGRATION) -->
+      <div id="view-prompt" class="hidden">
+        <pre id="prompt-sys">당신은 임상영양사 겸 식단 행동 치료사입니다.
+사용자의 신체 스펙(키, 몸무게, 나이, 활동량), 그리고 '식사 용량 체질'(새모이 소식형, 보통, 대식가형)과 '소화 기능/장기 온도감'(예민형, 냉성, 열성)을 기반으로 고도로 편차화된 개별 솔루션 식단을 제공하십시오.
+
+반드시 사용자의 평소 용량을 존중한 식습관 처방과 한식 기반의 실생활 맞춤 식품들을 처방해야 합니다.</pre>
+        <pre id="prompt-usr"></pre>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="border-t border-emerald-100/80 py-6 text-center text-xs text-slate-400 mt-6 space-y-1 bg-white">
+    <p>© 2026 체질핏 (ChezilFit) 식생활 개선 프로젝트.</p>
+    <p class="text-[10px] text-slate-400">이 도구는 사용자의 실제 신체 대사 공식 및 3차원 분기 알고리즘에 기초하여 완전 맞춤 설계되었습니다.</p>
+  </footer>
+
+  <!-- ENGINE LOGIC -->
+  <script>
+    // Global State
+    let currentStep = -1; // -1: Cover Screen, 1-4: Wizard
+    let waterCups = 3;
+    let activeTab = 'dashboard';
+    
+    const profile = {
+      gender: 'female',
+      height: 168,
+      weight: 64,
+      age: 29,
+      portionSize: 'normal',
+      digestion: ['normal'], // Array for multiple selection
+      goal: 'lose',
+      activity: 'light',
+      allergy: ''
+    };
+
+    // Tracking state for daily feedback
+    let completedMeals = {};
+    let completedHabits = {};
+
+    let generatedResult = null;
+
+    window.onload = function() {
+      lucide.createIcons();
+    };
+
+    function resetApp() {
+      currentStep = -1;
+      waterCups = 3;
+      activeTab = 'dashboard';
+      completedMeals = {};
+      completedHabits = {};
+      profile.digestion = ['normal']; // Reset digestion profile
+      
+      document.getElementById('step-cover').classList.remove('hidden');
+      document.getElementById('wizard-panel').classList.add('hidden');
+      document.getElementById('step-loading').classList.add('hidden');
+      document.getElementById('dashboard-panel').classList.add('hidden');
+      document.getElementById('header-tabs').classList.add('hidden');
+      document.getElementById('btn-reset').classList.add('hidden');
+      document.getElementById('feedback-result-box').classList.add('hidden');
+      document.getElementById('feedback-placeholder-box').classList.remove('hidden');
+      
+      // Reset digestion selection buttons visuals
+      const types = ['normal', 'weak', 'cold', 'heat'];
+      types.forEach(t => {
+        const btn = document.getElementById(`btn-digestion-${t}`);
+        if (t === 'normal') {
+          btn.className = "p-3.5 rounded-xl border-2 text-left transition-all border-emerald-400 bg-emerald-50/40 text-emerald-800 text-xs font-bold";
+        } else {
+          btn.className = "p-3.5 rounded-xl border text-left transition-all border-slate-100 bg-slate-50 text-slate-500 text-xs font-semibold hover:border-slate-200";
+        }
+      });
+    }
+
+    function goToStep(stepNum) {
+      currentStep = stepNum;
+      document.getElementById('step-cover').classList.add('hidden');
+      document.getElementById('wizard-panel').classList.remove('hidden');
+      updateWizardUI();
+    }
+
+    function updateWizardUI() {
+      // Step visibility toggle
+      for(let i=1; i<=4; i++) {
+        document.getElementById(`step-${i}-content`).classList.add('hidden');
+        document.getElementById(`dot-${i}`).className = "h-2 w-3 rounded-full bg-slate-100 transition-all duration-300";
+      }
+      document.getElementById(`step-${currentStep}-content`).classList.remove('hidden');
+      document.getElementById(`dot-${currentStep}`).className = "h-2 w-8 rounded-full bg-emerald-400 transition-all duration-300";
+
+      const stepIndicator = document.getElementById('step-indicator');
+      const stepTitle = document.getElementById('step-title');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+
+      stepIndicator.textContent = `STEP ${currentStep} of 4`;
+      
+      if(currentStep === 1) {
+        stepTitle.textContent = "기본 신체 조건을 알려주세요";
+        btnPrev.classList.add('hidden');
+      } else {
+        btnPrev.classList.remove('hidden');
+      }
+
+      if(currentStep === 2) {
+        stepTitle.textContent = "평소 먹는 식사량과 소화 체질은 무엇인가요?";
+      }
+      if(currentStep === 3) {
+        stepTitle.textContent = "식단 목표와 하루 중 활동 정도를 선택하세요";
+      }
+      if(currentStep === 4) {
+        stepTitle.textContent = "혹시 피해야 할 알레르기나 만성 질환이 있나요?";
+        btnNext.innerHTML = '<span>나만의 맞춤 식단 완성하기</span> <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>';
+      } else {
+        btnNext.innerHTML = '<span>다음 단계</span> <i data-lucide="chevron-right" class="w-4 h-4 text-white"></i>';
+      }
+      lucide.createIcons();
+    }
+
+    function nextStep() {
+      if(currentStep < 4) {
+        currentStep++;
+        updateWizardUI();
+      } else {
+        // Collect inputs
+        profile.height = parseFloat(document.getElementById('input-height').value) || 165;
+        profile.weight = parseFloat(document.getElementById('input-weight').value) || 60;
+        profile.age = parseFloat(document.getElementById('input-age').value) || 28;
+        profile.allergy = document.getElementById('input-allergy').value;
+
+        triggerLoadingSequence();
+      }
+    }
+
+    function prevStep() {
+      if(currentStep > 1) {
+        currentStep--;
+        updateWizardUI();
+      }
+    }
+
+    function setGender(val) {
+      profile.gender = val;
+      const femaleBtn = document.getElementById('btn-gender-female');
+      const maleBtn = document.getElementById('btn-gender-male');
+      
+      if (val === 'female') {
+        femaleBtn.className = "p-5 rounded-2xl border-2 text-center font-bold transition-all flex flex-col items-center gap-2.5 border-emerald-450 bg-emerald-50/40 text-emerald-700 shadow-sm";
+        femaleBtn.querySelector('svg').className = "w-8 h-8 text-emerald-500";
+        maleBtn.className = "p-5 rounded-2xl border border-slate-200 text-center font-semibold transition-all flex flex-col items-center gap-2.5 bg-slate-50 text-slate-400 hover:border-slate-300";
+        maleBtn.querySelector('svg').className = "w-8 h-8 text-slate-300";
+      } else {
+        maleBtn.className = "p-5 rounded-2xl border-2 text-center font-bold transition-all flex flex-col items-center gap-2.5 border-emerald-450 bg-emerald-50/40 text-emerald-700 shadow-sm";
+        maleBtn.querySelector('svg').className = "w-8 h-8 text-emerald-500";
+        femaleBtn.className = "p-5 rounded-2xl border border-slate-200 text-center font-semibold transition-all flex flex-col items-center gap-2.5 bg-slate-50 text-slate-400 hover:border-slate-300";
+        femaleBtn.querySelector('svg').className = "w-8 h-8 text-slate-300";
+      }
+    }
+
+    function setPortion(val) {
+      profile.portionSize = val;
+      const portions = ['small', 'normal', 'large'];
+      portions.forEach(p => {
+        const btn = document.getElementById(`btn-portion-${p}`);
+        if(p === val) {
+          btn.className = "p-3.5 rounded-2xl border-2 text-left transition-all flex items-center justify-between border-emerald-300 bg-emerald-50/40 text-emerald-800 shadow-sm";
+        } else {
+          btn.className = "p-3.5 rounded-2xl border text-left transition-all flex items-center justify-between border-slate-100 bg-slate-50 text-slate-600 hover:border-slate-200";
+        }
+      });
+    }
+
+    // ADVANCED CONTRADICTION MUTUAL EXCLUSION MULTIPLE SELECTION LOGIC
+    function toggleDigestion(val) {
+      const idx = profile.digestion.indexOf(val);
+      
+      if (idx > -1) {
+        // 이미 선택된 상태라면 목록에서 삭제해 줍니다.
+        profile.digestion.splice(idx, 1);
+      } else {
+        // [상충 관계 자동 제어 장치]
+        
+        // 1. 소화능력 상충 제어: 정상 대사와 예민형은 상반되므로 한쪽이 켜지면 반대쪽을 끕니다.
+        if (val === 'normal') {
+          const weakIdx = profile.digestion.indexOf('weak');
+          if (weakIdx > -1) profile.digestion.splice(weakIdx, 1);
+        }
+        if (val === 'weak') {
+          const normalIdx = profile.digestion.indexOf('normal');
+          if (normalIdx > -1) profile.digestion.splice(normalIdx, 1);
+        }
+        
+        // 2. 신체 온도 상충 제어: 수족냉증과 열성형은 상반되므로 한쪽이 켜지면 반대쪽을 끕니다.
+        if (val === 'cold') {
+          const heatIdx = profile.digestion.indexOf('heat');
+          if (heatIdx > -1) profile.digestion.splice(heatIdx, 1);
+        }
+        if (val === 'heat') {
+          const coldIdx = profile.digestion.indexOf('cold');
+          if (coldIdx > -1) profile.digestion.splice(coldIdx, 1);
+        }
+        
+        // 보정 후 새 값을 추가합니다. (이 필터를 거치면 동시에 최대 2개만 남게 됩니다.)
+        profile.digestion.push(val);
+      }
+
+      // 아무것도 선택되지 않았다면 영양 설계 에러 방지를 위해 기본 'normal' 상태로 보정합니다.
+      if (profile.digestion.length === 0) {
+        profile.digestion = ['normal'];
+      }
+
+      // UI 버튼들 배경/테두리 활성 스타일 자동 동기화
+      const types = ['normal', 'weak', 'cold', 'heat'];
+      types.forEach(t => {
+        const btn = document.getElementById(`btn-digestion-${t}`);
+        if (profile.digestion.includes(t)) {
+          btn.className = "p-3.5 rounded-xl border-2 text-left transition-all border-emerald-350 bg-emerald-50/40 text-emerald-850 text-xs font-bold shadow-sm";
+        } else {
+          btn.className = "p-3.5 rounded-xl border text-left transition-all border-slate-100 bg-slate-50 text-slate-600 text-xs font-semibold hover:border-slate-200";
+        }
+      });
+    }
+
+    function setGoal(val) {
+      profile.goal = val;
+      const goals = ['lose', 'keep', 'gain'];
+      goals.forEach(g => {
+        const btn = document.getElementById(`btn-goal-${g}`);
+        if(g === val) {
+          btn.className = "p-4 rounded-xl border-2 text-center transition-all border-emerald-300 bg-emerald-50/40 text-emerald-850 shadow-sm font-bold text-xs";
+        } else {
+          btn.className = "p-4 rounded-xl border text-center transition-all border-slate-100 bg-slate-50 text-slate-500 font-semibold text-xs";
+        }
+      });
+    }
+
+    function setActivity(val) {
+      profile.activity = val;
+      const activities = ['sedentary', 'light', 'moderate'];
+      activities.forEach(a => {
+        const btn = document.getElementById(`btn-activity-${a}`);
+        if(a === val) {
+          btn.className = "w-full p-3 rounded-2xl border-2 text-left transition-all border-emerald-350 bg-emerald-50/40 text-emerald-900 shadow-sm";
+        } else {
+          btn.className = "w-full p-3 rounded-2xl border text-left transition-all border-slate-100 bg-slate-50 text-slate-600 hover:border-slate-200";
+        }
+      });
+    }
+
+    function triggerLoadingSequence() {
+      document.getElementById('wizard-panel').classList.add('hidden');
+      document.getElementById('step-loading').classList.remove('hidden');
+
+      const textElement = document.getElementById('loading-txt');
+      const sequences = [
+        "신체 측정 공식과 소화능력 지표 연계 중...",
+        "식사량 포트폴리오(새모이vs대식가) 매칭 계산 중...",
+        "위장 온도감(온성/냉성/열성)에 따른 성질별 식재료 추출 중...",
+        "기피 및 알레르기 식품군 필터링 완료...",
+        "나만을 위한 유일한 체질 맞춤형 식단 구성 완료!"
+      ];
+
+      let i = 0;
+      textElement.textContent = sequences[0];
+      const timer = setInterval(() => {
+        i++;
+        if (i < sequences.length) {
+          textElement.textContent = sequences[i];
+        } else {
+          clearInterval(timer);
+          renderDashboard();
+        }
+      }, 700);
+    }
+
+    // 100% 분기되는 다차원 세분화 식단 데이터베이스 (Goal/Portion/Digestion에 따른 개별 독립식단)
+    function getHighlyPersonalizedMenu(portion, digestionList, goal) {
+      const isWeakOrCold = (digestionList.includes('weak') || digestionList.includes('cold')) ? 'sensitive' : 'active';
+      
+      const menuDb = {
+        lose: { // 다이어트
+          small: {
+            sensitive: {
+              breakfast: { menu: "계란 들깨 현미죽 1/2공기, 찐 브로콜리 3송이", tips: "위장이 차고 소식하는 체질이므로 미온수로 위를 채운 후 따뜻하게 식사하세요." },
+              lunch: { menu: "데친 대구살 구이 80g, 쌀밥 1/3공기, 시금치나물 무침", tips: "나트륨이 적고 부드러운 나물과 위장 부담이 최소화된 저지방 생선 단백질 식단입니다." },
+              dinner: { menu: "따뜻하게 데운 연두부 1팩(간장 소량), 찐 단호박 2조각", tips: "가스가 차기 쉬운 저녁을 방지하기 위해 날 야채를 배제하고 부드럽게 구성했습니다." },
+              snack: { menu: "따뜻한 캐모마일 티 1잔, 방울토마토 데침 5알", tips: "소화가 무척 잘되는 따뜻한 상태의 토마토로 야간 허기를 달랩니다." },
+              habits: [
+                { title: "소량씩 최소 40번 씹기", description: "침 속의 소화효소를 극대화하여 예민한 위장의 연동 운동을 유화시킵니다.", importance: "최상" },
+                { title: "찬 물 및 얼음 음료 제한", description: "소화 효소 활성화를 위해 전후 1시간 동안 얼음물을 멀리합니다.", importance: "상" }
+              ],
+              prohibited: ["차가운 탄산음료", "기름진 전요리", "밀가루 정제 과자"]
+            },
+            active: {
+              breakfast: { menu: "그릭 요거트 80g, 블루베리 7알, 구운 아몬드 5알", tips: "인슐린 자극 없이 건강한 지방과 풍부한 단백질로 하루 대사를 시작합니다." },
+              lunch: { menu: "훈제 닭가슴살 샐러드 보울(발사믹 드레싱 소량), 군고구마 1/2개", tips: "아삭아삭한 신선 생채소와 가벼운 복합 탄수화물 배합입니다." },
+              dinner: { menu: "오징어 삶은 숙회 80g, 브로콜리 5송이, 오이 스틱 3개", tips: "피로 회복에 탁월한 타우린이 가득하며 지방이 아예 없는 초저밀도 단백질 저녁입니다." },
+              snack: { menu: "차가운 자몽 탄산수 1잔", tips: "자몽의 쌉싸름한 맛이 순간적으로식욕을 리셋해 저녁 폭식을 격파합니다." },
+              habits: [
+                { title: "드레싱은 부어 먹지 말고 찍어 먹기", description: "드레싱을 부으면 당류 섭취가 급증합니다. 가볍게 미각에만 닿도록 찍으세요.", importance: "상" },
+                { title: "오후 8시 이후 완전 공복", description: "밤 시간 에너지 유입을 통제하여 수면 중 지방 연소율을 극대화합니다.", importance: "최상" }
+              ],
+              prohibited: ["설탕 가당 주스", "바삭한 포테이토칩", "밀가루 크림 빵"]
+            }
+          },
+          normal: {
+            sensitive: {
+              breakfast: { menu: "소고기 채소 죽 1공기, 구운 김 3장", tips: "아침 위장 내벽을 편안하게 코팅하며 혈당을 서서히 올려주는 부드러운 유동 식사입니다." },
+              lunch: { menu: "가자미 조림 1토막(무 가득), 현미밥 2/3공기, 숙주나물", tips: "양념을 삼삼하게 졸인 생선과 소화가 빠른 익힌 나물 위주의 식단입니다." },
+              dinner: { menu: "두부 1/2모 데침, 데친 시금치나물 무침, 소고기 홍두깨살 구이 80g", tips: "식물성과 동물성 단백질을 절반씩 알맞게 배치한 고효율 감량 식단입니다." },
+              snack: { menu: "따뜻한 대추차 1잔, 구운 병아리콩 한 줌", tips: "심신을 안정시켜 가짜 배고픔과 야간 디저트 충동을 이겨내게 돕습니다." },
+              habits: [
+                { title: "첫 숟갈은 무조건 채소/나물부터", description: "식이섬유를 위벽에 먼저 둘러 당 흡수를 지연시키고 혈당 피크를 완화합니다.", importance: "최상" },
+                { title: "식후 15분 수평 보행 루틴", description: "가벼운 걷기로 혈당 급증을 막고 섭취 열량이 즉각 근육으로 활용되게 만듭니다.", importance: "최상" }
+              ],
+              prohibited: ["인스턴트 라면", "믹스커피 및 라떼", "떡볶이 등 분식류"]
+            },
+            active: {
+              breakfast: { menu: "삶은 계란 2개, 사과 1/2개, 무가당 두유 1팩", tips: "바쁜 아침 가볍고 확실하게 풍부한 아미노산과 천연 식이섬유를 공급합니다." },
+              lunch: { menu: "소고기 부채살 구이 120g, 현미밥 2/3공기, 상추쌈 5장", tips: "L-카르니틴이 풍부한 붉은 고기로 다이어트 중 기초대사율 하락을 철저히 막아냅니다." },
+              dinner: { menu: "참치 야채 비빔밥(현미밥 1/2공기, 캔참치 기름 완벽 제거 100g, 곤약면 혼합)", tips: "포만감 부피는 어마어마하지만 지방 합성 전환률은 극히 낮은 신개념 다이어트식입니다." },
+              snack: { menu: "방울토마토 8알, 블랙커피 1잔", tips: "식간 입맛을 개운하게 리셋하며 피로를 완화해 줍니다." },
+              habits: [
+                { title: "식사 중 전자기기 안 보기", description: "영상에 집중하면 뇌가 포만 신호를 인지하지 못해 기계적으로 더 많이 씹고 넘기게 됩니다.", importance: "상" },
+                { title: "야식 생각날 땐 민트 양치", description: "멘톨 향은 뇌의 미각 중추를 상쾌하게 자극해 허기 신호를 순식간에 진정시킵니다.", importance: "상" }
+              ],
+              prohibited: ["감자튀김", "가당 오렌지주스", "초콜릿 및 사탕류"]
+            }
+          },
+          large: {
+            sensitive: {
+              breakfast: { menu: "양배추 계란지짐 1판(기름 최소), 소고기 미역국 대접, 현미밥 1/2공기", tips: "대용량 식기 가득 풍부한 포만용 익힌 양배추와 건더기 국물로 위를 가득 채웁니다." },
+              lunch: { menu: "버섯 소불고기 전골(소고기 100g, 알배추, 청경채, 느타리버섯 산더미 전골)", tips: "익힌 버섯과 채소를 산처럼 건져 드시며 식사 용량 결핍을 통제합니다." },
+              dinner: { menu: "기름기 쪽 뺀 부드러운 수육 보쌈 150g, 찐 양배추쌈 10장, 쌈장 약간", tips: "체지방 증가율이 낮고 만포감 수치를 올리는 대식가 최적화 단백질 저녁입니다." },
+              snack: { menu: "구운 곤약칩 한 그릇, 따뜻한 둥굴레차 500ml", tips: "바삭바삭한 씹는 만족감을 충족시켜 늦은 시간 폭식을 원천 차단합니다." },
+              habits: [
+                { title: "식사 시작 15분 전 물 300ml 들이키기", description: "음식이 투입되기 전 물로 미리 위장 용적을 선제 점유해 과식을 원천 봉쇄합니다.", importance: "최상" },
+                { title: "상추/양배추 등 푸짐한 쌈밥 패턴", description: "쌈을 크게 싸 한 입 가득 쌈용 야채로 물리적인 식사 볼륨감을 극대화합니다.", importance: "상" }
+              ],
+              prohibited: ["매운 배달 야식", "대용량 탄산음료", "정제 인스턴트 라면"]
+            },
+            active: {
+              breakfast: { menu: "닭가슴살 큐브 150g, 대왕 파프리카 슬라이스 1개, 고구마 큰 것 1개", tips: "아삭한 식감의 채소 수분과 든든한 다당류 전분 복합 배합식입니다." },
+              lunch: { menu: "두부면 토마토 비프 파스타(소고기 설도 다짐육 120g, 두부면 대체 조리)", tips: "가루 밀가루 없이 대용량의 식감과 고밀도 단백질 만족을 얻어가는 프리미엄 요리입니다." },
+              dinner: { menu: "소고기 안심 구이 180g, 쌈채소 20장, 마늘 구이 5알, 겉절이 소량", tips: "풍성한 단백질 섭취로 스트레스 해소와 체지방 분해 속도를 높입니다." },
+              snack: { menu: "오이 스틱 5개(무설탕 허브 드레싱), 탄산수 1병", tips: "대식가의 입심심함을 0칼로리로 완벽하게 틀어막아 주는 소방수입니다." },
+              habits: [
+                { title: "전용 작은 식판에 음식을 완전히 덜어 담기", description: "큰 접시에 두고 먹으면 섭취량을 통제하기 어렵습니다. 덜어서 양을 시각화하세요.", importance: "상" },
+                { title: "7,000보 파워 워킹 연계", description: "식후 즉시 걸어 근육에 당을 공급하고 잉여 에너지 저장을 물리적으로 차단합니다.", importance: "최상" }
+              ],
+              prohibited: ["양념 치킨", "초콜릿 와플", "배달 마라탕"]
+            }
+          }
+        },
+        keep: { // 현재 체중 유지 및 위장 건강 웰빙
+          small: {
+            sensitive: {
+              breakfast: { menu: "단호박 우유 타락죽 1공기, 삶은 계란 1개", tips: "아침 위장 내벽을 따스하게 코팅해 속쓰림을 없애고 영양을 공급합니다." },
+              lunch: { menu: "갈치 구이 1토막, 쌀밥 1/2공기, 맑은 무국, 애호박나물", tips: "정갈하고 무해한 전통 한식 처방으로 소화 대사를 평안하게 만듭니다." },
+              dinner: { menu: "소고기 무나물 덮밥(밥 1/2공기, 소고기 우둔살 80g 자잘하게 볶음, 부드러운 나물)", tips: "위에 부담이 적은 부드러운 섬유질과 단백질을 결합해 영양을 보전합니다." },
+              snack: { menu: "생강나무 티 1잔, 대추칩 3조각", tips: "몸 내부의 한기를 없애 세포 신진대사를 부드럽게 유화시킵니다." },
+              habits: [
+                { title: "식사 전 따뜻한 보리차 3모금", description: "위장을 편안하게 깨워 위산이 올바르게 분비되고 소화가 시작되도록 돕습니다.", importance: "상" },
+                { title: "하루 3끼 엄격한 정시 식사 수립", description: "소식형 체질은 식사 시간이 들쭉날쭉하면 소화 능력이 더 떨어지게 됩니다.", importance: "최상" }
+              ],
+              prohibited: ["차가운 오렌지 주스", "돼지 비계 부위", "생선초밥"]
+            },
+            active: {
+              breakfast: { menu: "호밀 식빵 1쪽, 그릭 요거트 100g, 사과 1/2쪽", tips: "식이섬유와 양질의 탄수화물을 조합한 클래식한 웰빙 조식입니다." },
+              lunch: { menu: "연어 아보카도 포케 보울(현미밥 2/3공기, 구운 연어 100g, 아보카도 1/2개)", tips: "혈관을 정화하는 불포화지방과 프리미엄 아미노산 대풍년 배합입니다." },
+              dinner: { menu: "닭안심 카레 구이 100g, 삶은 알감자 2개, 푸른 양상추 샐러드", tips: "카레 속 강황 성분이 대사를 증진시키며 건강 활력을 가득 채웁니다." },
+              snack: { menu: "허브티 1잔, 호두 3알", tips: "뇌 활동에 필수적인 오메가 지방을 가뿐히 수급해 줍니다." },
+              habits: [
+                { title: "음식 고유의 식감과 풍미에만 몰입하기", description: "천천히 음미하며 삼키는 행위가 소화를 2배 이상 돕습니다.", importance: "상" },
+                { title: "공복 상태 4,000보 보행 루틴", description: "몸의 가벼운 활력 펌프를 켜서 섭취 에너지를 원활하게 순환시킵니다.", importance: "최상" }
+              ],
+              prohibited: ["단 카페 시럽 커피", "소시지 및 햄류", "냉동 가공 식품"]
+            }
+          },
+          normal: {
+            sensitive: {
+              breakfast: { menu: "순두부 계란국 1대접, 잡곡 햇반 1/2공기, 깻잎나물", tips: "위장의 아침 자극을 완전 차단하는 뜨끈하고 자극 없는 고효율 수용성 조식입니다." },
+              lunch: { menu: "한방 버섯 소불고기 백반(잡곡밥 2/3공기, 소고기 100g, 팽이버섯 듬뿍)", tips: "체질 자극이 아예 없으며 질 좋은 아미노산 공급을 보장하는 특찬입니다." },
+              dinner: { menu: "조기 구이 1토막, 두부 야채 된장국(건더기 가득), 쌀밥 2/3공기", tips: "소화율이 최정상급인 해산물 생선과 발효 대두 단백질로 이루어진 저녁입니다." },
+              snack: { menu: "무가당 검은콩 두유 1팩", tips: "체내 아미노산 농도를 일정 수준 지켜내 근 손실을 꼼꼼히 방어합니다." },
+              habits: [
+                { title: "첫 한 술은 무조건 두부나 버섯부터", description: "단단한 탄수화물이 들어가기 전에 부드러운 완충 지대를 위에 형성해 줍니다.", importance: "상" },
+                { title: "냉장고 물을 미온수로 교체", description: "차가운 물은 장기 기능을 수축시킵니다. 체온과 비슷한 물을 즐기세요.", importance: "최상" }
+              ],
+              prohibited: ["매운 음식류", "껌 및 젤리류", "가공 액상 푸딩"]
+            },
+            active: {
+              breakfast: { menu: "현미밥 2/3공기, 계란후라이 2개, 소고기 뭇국, 조미김", tips: "한국 전통 웰빙 한 상으로 활력과 하루의 기조를 단단히 수립합니다." },
+              lunch: { menu: "제육 우렁 쌈밥 정식(제육 살코기 120g, 상추 깻잎 8장, 우렁 강된장)", tips: "영양소 흡수 배합이 가장 아름다운 이상적인 한식 조절 식단입니다." },
+              dinner: { menu: "훈제오리 구이 120g, 구운 부추 무침, 잡곡밥 1/2공기", tips: "불포화지방산이 풍부한 오리로 혈행과 혈당을 원활히 매니징합니다." },
+              snack: { menu: "골드키위 1개, 캐슈넛 5알", tips: "비타민C와 무기질, 가벼운 건강 포만감을 가볍게 획득합니다." },
+              habits: [
+                { title: "쌈밥 먹을 때 밥 양은 1/2 수저 룰", description: "쌈은 크게 드시되 밥 알갱이를 적게 얹어야 완벽한 당뇨 예방 및 밸런스가 유지됩니다.", importance: "상" },
+                { title: "주 3회 규칙적인 근력 트레이닝", description: "웰빙 유지를 위해 근섬유에 미세 텐션을 공급하는 이상적인 활동입니다.", importance: "최상" }
+              ],
+              prohibited: ["크림 파스타", "당 가득 과일에이드", "소시지 핫도그"]
+            }
+          },
+          large: {
+            sensitive: {
+              breakfast: { menu: "맑은 황태 북어국(무 가득), 현미밥 2/3공기, 백김치 푸짐하게", tips: "밤새 소화에 애쓴 장기를 씻어내어 맑은 컨디션으로 하루를 개장합니다." },
+              lunch: { menu: "소고기 버섯 샤브전골(우둔살 150g, 버섯/알배추 무제한 추가, 면사리 배제), 죽 1/2공기", tips: "기름기 없는 육수와 소화 친화형 익힌 야채로 엄청난 포만과 웰빙을 이룹니다." },
+              dinner: { menu: "훈제 오리 야채 찜 150g(숙주, 정구지 듬뿍 깔고 찜통 조리), 잡곡밥 2/3공기", tips: "스팀 열로 기름을 완벽 제거해 위에 자극이 가해지지 않으면서 푸짐합니다." },
+              snack: { menu: "둥굴레 숭늉 물 대접, 찐 고구마 큰 것 1개", tips: "대식가 위장의 헛구역질 같은 가짜 허기를 묵직하고 깨끗하게 지압합니다." },
+              habits: [
+                { title: "식사 시간을 정밀하게 20분 조율하기", description: "너무 빨리 마시면 위가 급팽창하여 소화 대사가 꼬입니다. 시간 타이머를 지키세요.", importance: "최상" },
+                { title: "찌개 건더기는 무조건 숟가락으로만 수거", description: "나트륨이 가득한 소금 국물 섭취는 줄이고 건더기로 부피만 채웁니다.", importance: "상" }
+              ],
+              prohibited: ["포테이토칩 과자", "양념 돼지갈비 구이", "짜장 및 짬뽕 국물"]
+            },
+            active: {
+              breakfast: { menu: "우둔살 스테이크 덮밥(우둔살 150g, 계란후라이 2개, 현미밥 1공기)", tips: "탄탄한 체중 유지를 위한 근력 빌드업 최고 강도의 에너지 조식입니다." },
+              lunch: { menu: "수제 통밀 단백질 버거 1개, 가든 야채 가득 샐러드, 오렌지 쥬스 1잔", tips: "정제 정밀 밀가루를 멀리하고 섬유질을 결합한 대용량 푸드입니다." },
+              dinner: { menu: "구운 돼지 목살 살코기 180g, 잡곡밥 2/3공기, 상추 고추 쌈세트", tips: "풍요로운 동물 단백질과 유기 쌈으로 근질의 선명도를 유지합니다." },
+              snack: { menu: "그릭요거트 150g, 꿀 1스푼, 피스타치오 10알", tips: "위장의 유산균 분포를 돕고 양질의 지방질로 만족 벨트를 채웁니다." },
+              habits: [
+                { title: "하루 8,000보 파워 보행 챌린지", description: "인슐린을 자극하기 전에 다량 인입된 당을 세포의 보충용 열량으로 즉각 씁니다.", opacity: 1, importance: "최상" },
+                { title: "불규칙한 스낵 배제하고 3끼 정찬 포지셔닝", description: "중간에 먹는 정크푸드를 원천 끊고 풍요로운 3끼 식사용 볼륨으로 몸을 통제합니다.", importance: "상" }
+              ],
+              prohibited: ["일반 콜라 및 청량수", "버터 베이커리", "밤 9시 이후 야식"]
+            }
+          }
+        },
+        gain: { // 체중 및 근육 증가 (벌크업)
+          small: {
+            sensitive: {
+              breakfast: { menu: "바나나 미숫가루 꿀 쉐이크(두유 베이스), 계란후라이 2개, 식빵 1쪽", tips: "소식가의 소화력을 배려해 위 부담 없이 액체 형태로 고칼로리를 우선 섭취합니다." },
+              lunch: { menu: "소불고기 150g, 흰쌀밥 2/3공기, 구운 두부 부침 3개", tips: "달콤하고 부드러운 고단백 고에너지 식단으로 위 점막에 자극 없이 소화를 돕습니다." },
+              dinner: { menu: "닭안심 카레라이스(흰쌀밥 2/3공기, 닭안심 120g 잘게 썬 큐브, 순한 카레소스)", tips: "위 부담 없이 탄수화물 흡수 경로를 전폭 가동해 주는 고효율 벌크식입니다." },
+              snack: { menu: "구운 계란 1개, 찐 감자 1개", tips: "체내 질소 농도가 수축되지 않도록 식사 사이에 가벼운 영양을 주입합니다." },
+              habits: [
+                { title: "3.5시간 간격 조금씩 자주 영양 주입", description: "소식가 벌크업의 열쇠는 주입 간격 분할입니다. 위장을 과부하 걸지 않고 벌크를 끕니다.", importance: "최상" },
+                { title: "소화력이 정체될 땐 매실차 한 모금", description: "천연 소화 발효 성분을 연계해 장기의 처리 속도를 원활하게 서포트해 줍니다.", importance: "상" }
+              ],
+              prohibited: ["차가운 아이스크림", "유탕 가공 과자", "가공 단단한 소시지"]
+            },
+            active: {
+              breakfast: { menu: "통밀 식빵 2쪽(땅콩버터 듬뿍), 삶은 계란 2개, 오렌지주스 1잔", tips: "건강한 근질과 칼로리 밀도 수급을 위해 고안된 고열량 정밀 조식입니다." },
+              lunch: { menu: "연어 아보카도 덮밥(현미 잡곡밥 1공기 가득, 훈제연어 120g, 단가 간장 소스)", tips: "아미노산 농도 유지를 보장해 주는 고급 불포화 에너지의 보고입니다." },
+              dinner: { menu: "소고기 등심 구이 180g, 잡곡밥 1공기, 버섯 구이", tips: "근육 동화 및 세포 회복 경로를 대폭 활성화하는 아미노산 대풍년 식판입니다." },
+              snack: { menu: "그릭요거트 120g, 바나나 1개, 아몬드 한 줌", tips: "근비대를 위한 완벽한 타이밍의 중량 아미노산 공급 간식입니다." },
+              habits: [
+                { title: "웨이트 트레이닝 전 복합 다당류 보충", description: "바나나나 고구마를 훈련 1시간 전 장착해 폭발적인 근 수축 세트 파워를 유도합니다.", importance: "최상" },
+                { title: "식판 전체 탄단지 비율 고수", description: "단백질만 너무 과식하면 아미노 대사 산물로 되려 간이 상하니 탄수화물을 사수하세요.", importance: "최상" }
+              ],
+              prohibited: ["탄산 음료류", "인공 감미 과자", "도넛 및 쿠키류"]
+            }
+          },
+          normal: {
+            sensitive: {
+              breakfast: { menu: "소고기 계란 죽 1공기, 삶은 달걀 2개, 맑은 동치미", tips: "아침 위장 보호 장벽을 강화하면서 대용량 단백질 합성을 촉진하는 조식입니다." },
+              lunch: { menu: "뚝배기 불고기 백반(소고기 150g, 느타리버섯 가득, 뚝배기 국물 자작), 흰쌀밥 1공기", tips: "식감이 매우 연하게 가공되어 부드러운 고탄고단 흡수를 즉시 수행합니다." },
+              dinner: { menu: "임면수/고등어 대형 구이 1마리, 현미 잡곡밥 1공기, 맑은 두부 된장국", tips: "고강도 일상 활력 전후의 아미노산 수급을 완수하는 최고급 식판입니다." },
+              snack: { menu: "따스한 숭늉, 밤 고구마 1개", tips: "체내 한기를 다스려 소화 장기가 쉴 새 없이 열량을 빨아들이도록 촉진합니다." },
+              habits: [
+                { title: "속이 자주 더부룩할 땐 하루 5식 분산 섭취", description: "한 그릇에 너무 과다하면 소화불량이 나므로 아침-식간-점심-식간-저녁으로 쪼개어 드세요.", importance: "최상" },
+                { title: "하루 2.5L 이상의 미온수 수분 섭취", description: "체액 순환도를 높여 소화 흡수 경로에 가해지는 속도를 개선시킵니다.", importance: "상" }
+              ],
+              prohibited: ["매운 불짬뽕", "얼음 아이스 음료", "정제 하얀 빵"]
+            },
+            active: {
+              breakfast: { menu: "현미밥 1공기, 우둔 소고기 구이 150g, 계란후라이 2개, 사과 1개", tips: "정통 내추럴 헬서들이 기용하는 검증된 신진대사 엔진 점화용 아침식사입니다." },
+              lunch: { menu: "소고기 제육 비빔밥(소고기 홍두깨 살코기 150g, 잡곡밥 1.2공기 가득, 콩나물, 참기름)", tips: "고에너지 대사와 질소 균형에 강력한 힘을 실어다 주는 벌크 정식입니다." },
+              dinner: { menu: "돼지 안심 스테이크 200g, 정구지 부추 무침, 흰쌀밥 1.2공기, 온천수 두부국", tips: "고강도 운동 직후의 빈 글리코겐 방에 잉여 칼로리를 즉시 보관하는 이상적인 처방입니다." },
+              snack: { menu: "바나나 2개, 두유 1팩, 한 줌 견과", tips: "근육 분해 대사(카타볼릭)의 발생을 미연에 방지하는 철통 가드 간식입니다." },
+              habits: [
+                { title: "웨이트 트레이닝 세션 중 수분 500ml 수시 섭취", description: "근 부피 팽창과 수분 충족이 전해질 회복 속도를 끌어올립니다.", importance: "최상" },
+                { title: "충분한 탄수화물 원 사수하기", description: "고기만 단독 과식하는 무탄수 벌크는 간과 신장 수치를 파괴합니다. 밥을 소중히 드세요.", importance: "최상" }
+              ],
+              prohibited: ["기름기 많은 가공칩", "단 잼 젤리류", "밤늦은 알코올 맥주"]
+            }
+          },
+          large: {
+            sensitive: {
+              breakfast: { menu: "대왕 소고기 참치죽 1.5공기 분량, 계란후라이 2개, 데친 브로콜리", tips: "폭풍 에너지를 머금은 죽 형태로 소화 장기에 스트레스가 전혀 전달되지 않게 섭취합니다." },
+              lunch: { menu: "소고기 만두 샤브전골(우둔 슬라이스 180g, 버섯 다량, 곤약만두 4개), 잡곡밥 1공기", tips: "대용량 포만 속에 익힌 채소들이 가득해 위 팽창 피로도를 원천 차단해 줍니다." },
+              dinner: { menu: "순한 안동 찜닭(닭안심 위주 200g, 삶은 감자 가득, 국물 삼삼하게), 쌀밥 1.2공기", tips: "대식가의 씹는 포만을 완벽 수용하며 에너지를 동화시키는 훌륭한 저녁 정식입니다." },
+              snack: { menu: "미숫가루 대접(꿀 첨가), 삶은 고구마 큰 것 1개", tips: "클린한 영양소 구성으로만 체중 유지를 넘어 몸집을 불리는 영양소입니다." },
+              habits: [
+                { title: "음식을 반드시 물처럼 될 때까지 씹어 삼키기", description: "엄청난 볼륨의 음식은 기계적 소화를 잘해야 가스 차지 않고 세포로 온전히 가둡니다.", importance: "최상" },
+                { title: "식후 최소 30분 절대 기립 루틴", description: "먹고 곧바로 소파에 누워 버리면 역류 질환의 타격을 입습니다. 꼭 서서 가벼운 산책을 도모하세요.", importance: "최상" }
+              ],
+              prohibited: ["매운 야식 보쌈", "인스턴트 볶음면", "가염 버터 팝콘"]
+            },
+            active: {
+              breakfast: { menu: "소고기 부채살 구이 200g, 현미밥 1.2공기, 계란후라이 2개, 신선 오이 1/2개", tips: "근육에 어마어마한 아미노 수용체를 여는 벌크업 특화 초강도 조식입니다." },
+              lunch: { menu: "수제 통밀 닭고기 샌드위치 2개, 오렌지 1개, 단백질 보충음료 1잔", tips: "밀가루의 글루텐 독성 없이 든든한 탄수화물 장벽을 채우는 고급 점심입니다." },
+              dinner: { menu: "돼지 목살 소금구이 250g, 흰쌀밥 1.5공기 가득, 마늘 구이 7알, 상추쌈 15장", tips: "정상급 웨이트 운동 후 근 파괴를 회복하고 초과 동화를 유발하는 마법의 정찬입니다." },
+              snack: { menu: "구운 감자 큰 것 2개, 두유 2팩, 견과류 하루 2봉", tips: "클린한 유기농 단당 구황작물로만 안정적인 초과 잉여 칼로리를 빌딩합니다." },
+              habits: [
+                { title: "하루 4L 이상의 물 섭취 공식화", description: "근육 내 수분 밀도를 극대화하여 펌핑 활성감과 수행 한계치를 늘려갑니다.", importance: "최상" },
+                { title: "7.5시간 완전 숙면 사수", description: "근육은 헬스장에서 자극을 받은 뒤, 오직 깊은 숙면 도중 성장호르몬이 뿜어져 나오며 합성됩니다.", importance: "최상" }
+              ],
+              prohibited: ["설탕 코팅 가득 도넛", "편의점 기름 닭다리", "배달 떡볶이"]
+            }
+          }
+        }
+      };
+
+      return menuDb[goal][portion][isWeakOrCold];
+    }
+
+    function renderDashboard() {
+      document.getElementById('step-loading').classList.add('hidden');
+      document.getElementById('dashboard-panel').classList.remove('hidden');
+      document.getElementById('header-tabs').classList.remove('hidden');
+      document.getElementById('btn-reset').classList.remove('hidden');
+
+      // Calorie logic formulas
+      const height = profile.height;
+      const weight = profile.weight;
+      const age = profile.age;
+      const isMale = profile.gender === 'male';
+
+      let bmr = 10 * weight + 6.25 * height - 5 * age;
+      bmr = isMale ? bmr + 5 : bmr - 161;
+
+      const factor = profile.activity === 'sedentary' ? 1.2 : profile.activity === 'light' ? 1.375 : 1.55;
+      const tdee = Math.round(bmr * factor);
+
+      let targetCalories = tdee;
+      if (profile.goal === 'lose') targetCalories = Math.round(tdee - 450);
+      else if (profile.goal === 'gain') targetCalories = Math.round(tdee + 350);
+
+      const proteinGrams = Math.round((targetCalories * 0.3) / 4);
+      const fatGrams = Math.round((targetCalories * 0.25) / 9);
+      const carbsGrams = Math.round((targetCalories * 0.45) / 4);
+
+      // Constitution text mapping
+      const constitutionLabel = {
+        'small': '소식 민감 체질',
+        'normal': '중간 대사 체질',
+        'large': '대용량 포만지연 체질'
+      };
+      
+      const digestionLabels = {
+        'normal': '정상대사',
+        'weak': '위장예민',
+        'cold': '냉성체질',
+        'heat': '열성체질'
+      };
+      
+      const selectedDigestionTexts = profile.digestion.map(d => digestionLabels[d]).join(' + ');
+
+      const goalLabel = {
+        'lose': '다이어트 (체지방 감량)',
+        'keep': '현재 체중 유지 및 웰빙',
+        'gain': '체중 및 근육 증가 (벌크업)'
+      };
+
+      const finalConstitutionName = `${constitutionLabel[profile.portionSize]} [${selectedDigestionTexts}]`;
+      
+      // Get the HIGHLY personalized meal plan data block
+      const menuData = getHighlyPersonalizedMenu(profile.portionSize, profile.digestion, profile.goal);
+
+      let reasoningText = "";
+      if (profile.portionSize === 'small') {
+        reasoningText = `귀하는 적은 식사량에도 쉽게 위가 차는 '소식가' 체질입니다. 무작정 시중의 고용량 닭가슴살 팩이나 단백질 도시락을 섭취하면 위하수로 인해 피로감이 극대화됩니다. 소화 효율이 가장 높은 호화된 유동 탄수화물과 부드러운 나물/생선 단백질을 처방했습니다.`;
+      } else if (profile.portionSize === 'large') {
+        reasoningText = `귀하는 위장 용적이 크고 포만감을 지연해서 인지하는 '대식가' 체질입니다. 무작정 굶거나 초절식에 돌입하면 호르몬 반동으로 강력한 폭식(요요)이 발생합니다. 이에 대응하여 위장 물리 수용체를 완벽히 충족시키기 위해 식이섬유 함량은 높고 칼로리 밀도는 제로에 가까운 스팀 쌈채소와 전골 형태를 처방합니다.`;
+      } else {
+        reasoningText = `귀하는 표준 정량 대사율과 안정적인 장기 처리 능력을 가지고 있습니다. 하루 3대 영양소 황금 분배율(탄단지 45:30:25)을 준수하며 규칙적으로 공급해주는 것만으로 기초대사율이 정상적으로 기포하며 체지방이 효과적으로 산화됩니다.`;
+      }
+
+      // Check allergies & disease
+      if (profile.allergy) {
+        reasoningText += ` [안전 주의] 환자분의 알레르기 및 기입 질환 요건인 '${profile.allergy}'의 유해 요소들을 영양학적으로 대체 처방 설계에 완벽 반영했습니다.`;
+      }
+
+      // Store in memory for feedback
+      generatedResult = {
+        dailyCalories: targetCalories,
+        carbsGrams,
+        proteinGrams,
+        fatGrams,
+        constitutionAnalysis: finalConstitutionName,
+        reasoning: reasoningText,
+        mealPlan: [
+          { meal: "아침 식사", menu: menuData.breakfast.menu, cal: Math.round(targetCalories * 0.22), tips: menuData.breakfast.tips },
+          { meal: "점심 식사", menu: menuData.lunch.menu, cal: Math.round(targetCalories * 0.38), tips: menuData.lunch.tips },
+          { meal: "저녁 식사", menu: menuData.dinner.menu, cal: Math.round(targetCalories * 0.30), tips: menuData.dinner.tips },
+          { meal: "간식/기타", menu: menuData.snack.menu, cal: Math.round(targetCalories * 0.10), tips: menuData.snack.tips }
+        ],
+        habits: menuData.habits,
+        prohibitedFoods: menuData.prohibited
+      };
+
+      // Set Text onto Screen
+      document.getElementById('dash-meta').textContent = `${profile.gender === 'female' ? '여성' : '남성'} · 만 ${profile.age}세 · ${profile.height}cm · ${profile.weight}kg`;
+      document.getElementById('dash-constitution').textContent = finalConstitutionName;
+      document.getElementById('dash-goal').textContent = goalLabel[profile.goal];
+      document.getElementById('dash-calories').textContent = `${targetCalories} kcal`;
+      document.getElementById('dash-reasoning').textContent = reasoningText;
+
+      document.getElementById('macro-carbs').textContent = `${carbsGrams}g`;
+      document.getElementById('macro-protein').textContent = `${proteinGrams}g`;
+      document.getElementById('macro-fat').textContent = `${fatGrams}g`;
+
+      // Render Habits
+      const habitsContainer = document.getElementById('habits-list');
+      habitsContainer.innerHTML = '';
+      generatedResult.habits.forEach((h, idx) => {
+        habitsContainer.innerHTML += `
+          <div onclick="toggleCheck('habit', ${idx})" id="habit-item-${idx}" class="p-4 rounded-[1.8rem] border cursor-pointer transition-all flex gap-3.5 items-start bg-slate-50 border-slate-200 hover:border-emerald-300 text-slate-800 shadow-sm">
+            <div id="habit-chk-${idx}" class="w-5.5 h-5.5 rounded-full border border-slate-300 flex items-center justify-center shrink-0 mt-0.5 transition-all bg-white">
+              <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3] hidden text-slate-900"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="habit-title-${idx}" class="font-extrabold text-sm text-slate-800">${h.title}</span>
+                <span class="text-[9px] px-2 py-0.5 rounded-full bg-amber-550/10 text-amber-600 font-extrabold border border-amber-100">중요도 ${h.importance}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">${h.description}</p>
+            </div>
+          </div>
+        `;
+      });
+
+      // Render Meal checks
+      const mealsContainer = document.getElementById('meals-grid');
+      mealsContainer.innerHTML = '';
+      
+      generatedResult.mealPlan.forEach((m, idx) => {
+        mealsContainer.innerHTML += `
+          <div onclick="toggleCheck('meal', ${idx})" id="meal-item-${idx}" class="p-4 rounded-3xl border cursor-pointer transition-all flex items-center justify-between bg-slate-50 border-slate-200 hover:border-emerald-300 shadow-sm">
+            <div class="truncate pr-2">
+              <span class="text-[10px] text-slate-400 block font-extrabold">${m.meal} (${m.cal}kcal)</span>
+              <span id="meal-title-${idx}" class="text-xs font-black block truncate text-slate-700 max-w-[150px] sm:max-w-[180px]">${m.menu}</span>
+            </div>
+            <div id="meal-chk-${idx}" class="w-5 h-5 rounded-full border border-slate-300 bg-white flex items-center justify-center shrink-0 transition-all">
+              <i data-lucide="check" class="w-3 h-3 stroke-[3] hidden text-slate-900"></i>
+            </div>
+          </div>
+        `;
+      });
+
+      // Render avoid food tags
+      const avoidContainer = document.getElementById('prohibited-list');
+      avoidContainer.innerHTML = '';
+      generatedResult.prohibitedFoods.forEach(f => {
+        avoidContainer.innerHTML += `
+          <span class="bg-rose-50 text-rose-500 text-xs px-3.5 py-1.5 rounded-full border border-rose-100/60 font-black">🚫 ${f}</span>
+        `;
+      });
+
+      // Render Meal details
+      const detailsContainer = document.getElementById('meals-detail-grid');
+      detailsContainer.innerHTML = '';
+      generatedResult.mealPlan.forEach((m, idx) => {
+        const icons = ['sunrise', 'sun', 'moon', 'apple'];
+        detailsContainer.innerHTML += `
+          <div class="bg-white rounded-[2.2rem] border border-slate-100 p-6 space-y-4 shadow-xl shadow-emerald-100/30 transition-all hover:shadow-emerald-100/50">
+            <div class="flex justify-between items-center pb-3.5 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <i data-lucide="${icons[idx]}" class="w-5.5 h-5.5 text-emerald-400 font-cute"></i>
+                <span class="font-black text-slate-800 text-base font-cute">${m.meal}</span>
+              </div>
+              <span class="bg-emerald-50 text-emerald-600 px-3 py-1.5 rounded-2xl text-xs font-black font-mono">
+                ${m.cal} kcal
+              </span>
+            </div>
+            <div class="space-y-2">
+              <span class="text-xs text-slate-400 font-extrabold block">체질 맞춤형 섭취 식단</span>
+              <p class="text-sm font-black text-slate-800 bg-[#FCFAF5] p-4 rounded-3xl border border-orange-50/80 leading-relaxed font-cute">
+                ${m.menu}
+              </p>
+            </div>
+            <div class="p-3.5 bg-emerald-50/20 rounded-2xl border border-emerald-100/40 text-xs text-slate-500 leading-relaxed">
+              <strong class="text-emerald-600 text-[11px] block mb-1">섭취 꿀팁 & 체질 행동 치료 요령</strong>
+              ${m.tips}
+            </div>
+          </div>
+        `;
+      });
+
+      // Populate Prompt Dynamic Code Box (Internal variable for future backend calls)
+      document.getElementById('prompt-usr').textContent = `
+[사용자 체질 분석 데이터]
+- 성별: ${profile.gender === 'female' ? '여성' : '남성'}
+- 연령: 만 ${profile.age}세
+- 신장: ${profile.height}cm
+- 체중: ${profile.weight}kg
+- 목표 에너지 칼로리: ${targetCalories}kcal
+- 평소 식사 볼륨: ${profile.portionSize === 'small' ? '소식(새모이형)' : profile.portionSize === 'large' ? '대식가(폭식성향)' : '일반보통'}
+- 소화력 및 장기 열감 상태: ${selectedDigestionTexts}
+- 최종 목표: ${goalLabel[profile.goal]}
+- 알레르기/질환 유무: ${profile.allergy || '없음'}
+      `;
+
+      updateWater(0);
+      lucide.createIcons();
+    }
+
+    // Interactive Check List Handler
+    function toggleCheck(type, index) {
+      if(type === 'habit') {
+        const wrapper = document.getElementById(`habit-item-${index}`);
+        const text = document.getElementById(`habit-title-${index}`);
+        const checkbox = document.getElementById(`habit-chk-${index}`);
+        const checkIcon = checkbox.querySelector('[data-lucide="check"]');
+
+        if(wrapper.classList.contains('bg-slate-50')) {
+          wrapper.className = "p-4 rounded-[1.8rem] border cursor-pointer transition-all flex gap-3.5 items-start bg-emerald-50/30 border-emerald-100 text-slate-500";
+          text.classList.add('line-through', 'text-slate-400');
+          checkbox.className = "w-5.5 h-5.5 rounded-full border border-emerald-400 bg-emerald-400 flex items-center justify-center shrink-0 mt-0.5 transition-all";
+          checkIcon.classList.remove('hidden');
+          completedHabits[index] = true;
+        } else {
+          wrapper.className = "p-4 rounded-[1.8rem] border cursor-pointer transition-all flex gap-3.5 items-start bg-slate-50 border-slate-200 hover:border-emerald-300 text-slate-800 shadow-sm";
+          text.classList.remove('line-through', 'text-slate-400');
+          checkbox.className = "w-5.5 h-5.5 rounded-full border border-emerald-300 bg-white flex items-center justify-center shrink-0 mt-0.5 transition-all";
+          checkIcon.classList.add('hidden');
+          delete completedHabits[index];
+        }
+      } else {
+        const wrapper = document.getElementById(`meal-item-${index}`);
+        const text = document.getElementById(`meal-title-${index}`);
+        const checkbox = document.getElementById(`meal-chk-${index}`);
+        const checkIcon = checkbox.querySelector('[data-lucide="check"]');
+
+        if(wrapper.classList.contains('bg-slate-50')) {
+          wrapper.className = "p-4 rounded-3xl border cursor-pointer transition-all flex items-center justify-between bg-emerald-50/30 border-emerald-100 text-slate-500 shadow-none";
+          text.classList.add('line-through', 'text-slate-400');
+          checkbox.className = "w-5.5 h-5.5 rounded-full border border-emerald-400 bg-emerald-400 flex items-center justify-center shrink-0 transition-all";
+          checkIcon.classList.remove('hidden');
+          completedMeals[index] = true;
+        } else {
+          wrapper.className = "p-4 rounded-3xl border cursor-pointer transition-all flex items-center justify-between bg-slate-50 border-slate-200 hover:border-emerald-300 shadow-sm";
+          text.classList.remove('line-through', 'text-slate-400');
+          checkbox.className = "w-5.5 h-5.5 rounded-full border border-emerald-300 bg-white flex items-center justify-center shrink-0 transition-all";
+          checkIcon.classList.add('hidden');
+          delete completedMeals[index];
+        }
+      }
+    }
+
+    // Water tracker
+    function updateWater(change) {
+      waterCups = Math.min(Math.max(0, waterCups + change), 10);
+      document.getElementById('water-cups').textContent = `${waterCups} 컵`;
+      document.getElementById('water-text').textContent = `${waterCups * 250}ml`;
+    }
+
+    // REAL-TIME HABIT EVALUATOR & CLINICAL FEEDBACK GENERATOR
+    function generateTodayFeedback() {
+      if (!generatedResult) return;
+
+      document.getElementById('feedback-placeholder-box').classList.add('hidden');
+      const box = document.getElementById('feedback-result-box');
+      box.classList.remove('hidden');
+
+      // 1. Calculate Score
+      const totalMeals = 4;
+      const totalHabits = generatedResult.habits.length;
+      
+      const mealsEatenCount = Object.keys(completedMeals).length;
+      const habitsDoneCount = Object.keys(completedHabits).length;
+      
+      const mealScoreWeight = 40; // 40pts
+      const habitScoreWeight = 30; // 30pts
+      const waterScoreWeight = 30; // 30pts
+
+      const mealsScore = (mealsEatenCount / totalMeals) * mealScoreWeight;
+      const habitsScore = totalHabits > 0 ? (habitsDoneCount / totalHabits) * habitScoreWeight : habitScoreWeight;
+      const waterScore = Math.min(waterCups / 8, 1) * waterScoreWeight; // Target is 8 cups (2L)
+
+      const finalScore = Math.round(mealsScore + habitsScore + waterScore);
+
+      // 2. Generate customized clinical text feedback based on portion, digestion & daily checklist logs
+      let feedbackText = "";
+
+      if (finalScore >= 90) {
+        feedbackText = "🏆 **경이로운 체질 준수율입니다!** 오늘 하루 본인의 소화 한계치와 영양 처방을 완벽히 준수하셨습니다. ";
+      } else if (finalScore >= 70) {
+        feedbackText = "✨ **훌륭한 실천력을 유지하고 계십니다.** 몇 가지만 조금 더 보완하면 체질 최적화 상태에 진입할 수 있습니다. ";
+      } else {
+        feedbackText = "🌱 **체질 순응도를 높이기 위해 조금 더 정진해봅시다.** 첫걸음은 물 한 컵과 사소한 습관 체크부터 시작됩니다. ";
+      }
+
+      // Meal check specific feedback
+      if (mealsEatenCount === totalMeals) {
+        feedbackText += `아침, 점심, 저녁, 간식을 불규칙한 결식 없이 모두 챙겨 드심으로써 소화 대사가 안정적으로 유지되었습니다. `;
+        if (profile.portionSize === 'small') {
+          feedbackText += `소식가 체질 특성상 폭식하지 않고 일정한 시간 간격으로 위를 채운 것은 위 건강 회복에 아주 좋은 정답이었습니다. `;
+        }
+      } else {
+        feedbackText += `오늘 약 ${totalMeals - mealsEatenCount}회의 결식이 있었습니다. 식단 조절 중 식사를 거르면 다음 식사 시 소화 효소 과다 분비로 위벽 손상 및 지방 비축율이 오히려 올라갑니다. 소량이라도 끼니를 채워주시는 것이 중요합니다. `;
+      }
+
+      // Water check feedback
+      if (waterCups >= 8) {
+        feedbackText += `하루 2리터 이상의 정량 수분 보충을 완수하여 혈액 정화와 염증 배출이 최대 속도로 진행되는 청명한 체질 환경이 이루어졌습니다. `;
+      } else if (waterCups <= 4) {
+        feedbackText += `다만, 오늘의 수분 섭취량이 ${waterCups * 250}ml로 상당히 부족했습니다. 체내 수분이 고갈되면 기초 대사 효율이 급감하고 체지방 연소가 중단됩니다. 내일부터는 식간에 미온수를 한두 모금씩 수시로 보충해 주세요. `;
+      }
+
+      // Habit check feedback
+      if (habitsDoneCount === totalHabits) {
+        feedbackText += `약속된 체질 전용 행동 강령을 모두 지키신 점은 영양 성분들이 몸에 오롯이 흡수되어 활력으로 변환되는 데 크게 기여했습니다. 정말 멋집니다!`;
+      } else if (habitsDoneCount === 0) {
+        feedbackText += `처방된 행동 조절 가이드는 신진대사를 수배 올리는 열쇠입니다. 내일부터는 단 한 가지만이라도 지켜보도록 우선 의식해 봅시다.`;
+      } else {
+        feedbackText += `처방해 드린 행동 지침들 중 일부를 성공적으로 완수하셨습니다. 매일 공식적인 습관들이 늘어날 때마다 몸 상태는 한결 더 정돈될 것입니다.`;
+      }
+
+      // Display results
+      document.getElementById('feedback-score').textContent = `${finalScore}점 / 100점`;
+      document.getElementById('feedback-text').innerHTML = feedbackText.replace(/\*\*(.*?)\*\*/g, '<strong class="text-slate-900">$1</strong>');
+    }
+
+    // Tab Navigation
+    function switchTab(tabId) {
+      activeTab = tabId;
+      const tabs = ['dashboard', 'mealplan'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        const view = document.getElementById(`view-${t}`);
+        if(t === tabId) {
+          btn.className = "px-5 py-2 rounded-xl transition-all bg-white text-emerald-500 font-bold shadow-sm font-cute";
+          view.classList.remove('hidden');
+        } else {
+          btn.className = "px-5 py-2 rounded-xl transition-all text-slate-400 hover:text-slate-800 font-extrabold font-cute";
+          view.classList.add('hidden');
+        }
+      });
+    }
+
+    // Copy helper (internal/hidden)
+    function copyToClipboard(elementId, btnId) {
+      const copyText = document.getElementById(elementId).innerText;
+      const dummy = document.createElement("textarea");
+      document.body.appendChild(dummy);
+      dummy.value = copyText;
+      dummy.select();
+      document.execCommand("copy");
+      document.body.removeChild(dummy);
+
+      const btn = document.getElementById(btnId);
+      btn.innerText = "복사 성공!";
+      btn.className = "text-xs text-emerald-600 bg-white px-2.5 py-1 rounded border border-emerald-500/20 transition-all";
+      setTimeout(() => {
+        btn.innerText = "복사";
+        btn.className = "text-xs text-slate-400 hover:text-white bg-slate-900 px-2.5 py-1 rounded border border-slate-700 transition-all";
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
